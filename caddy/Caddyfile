@@ -1,0 +1,54 @@
+# One wildcard certificate covers every name below. Keep it to the single
+# wildcard: adding home.matthazley.com as well means two concurrent DNS
+# challenges on the same _acme-challenge TXT record, which clobber each other.
+*.home.matthazley.com {
+	tls {
+		# DNS-01 via Route 53: nothing needs to be open to the internet.
+		# AWS credentials come from the AWS_* environment variables.
+		dns route53 {
+			region us-east-1
+		}
+		propagation_delay 30s    # give Route 53 time to publish before Let's Encrypt checks
+		resolvers 1.1.1.1        # check propagation via public DNS, not the ISP's cache
+	}
+
+	@dash host dash.home.matthazley.com
+	handle @dash {
+		reverse_proxy homepage:3000
+	}
+
+	@jellyfin host jellyfin.home.matthazley.com
+	handle @jellyfin {
+		reverse_proxy jellyfin:8096
+	}
+
+	@requests host requests.home.matthazley.com
+	handle @requests {
+		reverse_proxy seerr:5055
+	}
+
+	@sonarr host sonarr.home.matthazley.com
+	handle @sonarr {
+		reverse_proxy sonarr:8989
+	}
+
+	@radarr host radarr.home.matthazley.com
+	handle @radarr {
+		reverse_proxy radarr:7878
+	}
+
+	# Prowlarr and qBittorrent live in gluetun's network namespace
+	@prowlarr host prowlarr.home.matthazley.com
+	handle @prowlarr {
+		reverse_proxy gluetun:9696
+	}
+
+	@qbit host qbit.home.matthazley.com
+	handle @qbit {
+		reverse_proxy gluetun:8080
+	}
+
+	handle {
+		respond "Unknown service" 404
+	}
+}
